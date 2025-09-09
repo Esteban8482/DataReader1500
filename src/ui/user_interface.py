@@ -2,6 +2,11 @@ import shutil
 from typing import List
 from rich.console import Console  # type: ignore
 from rich.table import Table  # type: ignore
+from src.api.data_processing import (
+    get_departamentos,
+    get_municipios,
+    get_cultivos,
+)
 
 def get_user_input(df):
     """
@@ -13,8 +18,8 @@ def get_user_input(df):
     Returns:
         tuple: Una tupla con departamento, municipio, cultivo y número de registros.
     """
-    # 1. Seleccionar departamento
-    departamentos = sorted(df['Departamento'].unique())
+    # 1. Seleccionar departamento (delegando la consulta al módulo de datos)
+    departamentos = get_departamentos(df)
     print("Seleccione un departamento:")
     for i, dept in enumerate(departamentos):
         print(f"{i + 1}. {dept}")
@@ -30,8 +35,8 @@ def get_user_input(df):
         except ValueError:
             print("Entrada inválida. Por favor, ingrese un número.")
 
-    # 2. Seleccionar municipio
-    municipios = sorted(df[df['Departamento'] == departamento]['Municipio'].unique())
+    # 2. Seleccionar municipio (delegando la consulta al módulo de datos)
+    municipios = get_municipios(df, departamento)
     print("\nSeleccione un municipio:")
     for i, muni in enumerate(municipios):
         print(f"{i + 1}. {muni}")
@@ -47,8 +52,8 @@ def get_user_input(df):
         except ValueError:
             print("Entrada inválida. Por favor, ingrese un número.")
 
-    # 3. Seleccionar cultivo
-    cultivos = sorted(df[(df['Departamento'] == departamento) & (df['Municipio'] == municipio)]['Cultivo'].unique())
+    # 3. Seleccionar cultivo (delegando la consulta al módulo de datos)
+    cultivos = get_cultivos(df, departamento, municipio)
     print("\nSeleccione un cultivo:")
     for i, crop in enumerate(cultivos):
         print(f"{i + 1}. {crop}")

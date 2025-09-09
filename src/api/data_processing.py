@@ -30,6 +30,54 @@ def load_data(file_path):
         print(f"Error: El archivo no se encontró en la ruta: {file_path}")
         return None
 
+def get_departamentos(df: pd.DataFrame) -> list[str]:
+    """
+    Devuelve la lista de departamentos disponibles en el DataFrame.
+
+    Args:
+        df (pandas.DataFrame): El DataFrame con los datos.
+
+    Returns:
+        list[str]: Lista ordenada de departamentos únicos.
+    """
+    if df is None or 'Departamento' not in df.columns:
+        return []
+    return sorted(df['Departamento'].dropna().astype(str).unique())
+
+def get_municipios(df: pd.DataFrame, departamento: str) -> list[str]:
+    """
+    Devuelve la lista de municipios disponibles para un departamento dado.
+
+    Args:
+        df (pandas.DataFrame): El DataFrame con los datos.
+        departamento (str): El departamento seleccionado.
+
+    Returns:
+        list[str]: Lista ordenada de municipios únicos.
+    """
+    if df is None or 'Departamento' not in df.columns or 'Municipio' not in df.columns:
+        return []
+    mask = df['Departamento'] == departamento
+    return sorted(df.loc[mask, 'Municipio'].dropna().astype(str).unique())
+
+def get_cultivos(df: pd.DataFrame, departamento: str, municipio: str) -> list[str]:
+    """
+    Devuelve la lista de cultivos disponibles para un departamento y municipio dados.
+
+    Args:
+        df (pandas.DataFrame): El DataFrame con los datos.
+        departamento (str): El departamento seleccionado.
+        municipio (str): El municipio seleccionado.
+
+    Returns:
+        list[str]: Lista ordenada de cultivos únicos.
+    """
+    required = {'Departamento', 'Municipio', 'Cultivo'}
+    if df is None or not required.issubset(df.columns):
+        return []
+    mask = (df['Departamento'] == departamento) & (df['Municipio'] == municipio)
+    return sorted(df.loc[mask, 'Cultivo'].dropna().astype(str).unique())
+
 def process_data(df, departamento, municipio, cultivo, num_registros):
     """
     Filtra los datos y selecciona las columnas especificadas.
