@@ -1,3 +1,8 @@
+import shutil
+from typing import List
+from rich.console import Console  # type: ignore
+from rich.table import Table  # type: ignore
+
 def get_user_input(df):
     """
     Obtiene la entrada del usuario de forma interactiva desde la línea de comandos.
@@ -83,4 +88,61 @@ def display_results(df):
         print("No se encontraron datos para los parámetros ingresados.")
     else:
         print("\nResultados de la consulta:")
-        print(df.to_string(index=False))
+
+        # 1) Determinar el ancho disponible de la consola
+        term_width = shutil.get_terminal_size((120, 25)).columns
+
+        # Configuración general de visualización
+        max_col_width = max(12, min(28, term_width // 6))  # limite superior por columna
+        padding_per_col = 3  # separadores, bordes, etc.
+
+        def _chunk_columns(columns: List[str]) -> List[List[str]]:
+            """Divide las columnas en grupos que entren en el ancho de la consola."""
+            chunks: List[List[str]] = []
+            current: List[str] = []
+            current_width = 1  # borde izquierdo
+            for col in columns:
+                # ancho aproximado por columna (encabezado recortado + padding)
+                col_w = min(max_col_width, max(len(str(col)), 10)) + padding_per_col
+                if current and (current_width + col_w + 1) > term_width:  # +1 borde derecho
+                    chunks.append(current)
+                    current = [col]
+                    current_width = 1 + col_w
+                else:
+                    current.append(col)
+                    current_width += col_w
+            if current:
+                chunks.append(current)
+            return chunks
+
+        def _truncate(text: str, width: int) -> str:
+            s = "" if text is None else str(text)
+            if len(s) <= width:
+                return s
+            return s[: max(0, width - 1)] + "…"
+
+        columns = list(df.columns)
+        col_groups = _chunk_columns(columns)
+
+        console = Console()
+
+        for i, group in enumerate(col_groups, start=1):
+            table = Table(show_lines=False, show_header=True, header_style="bold")
+            # Añadir columnas con no-wrap y elipsis
+            for col in group:
+                header = _truncate(col, max_col_width)
+                table.add_column(header, overflow="ellipsis", no_wrap=True, max_width=max_col_width)
+
+            # Añadir filas (recortando valores)
+            for _, row in df[group].iterrows():
+                values = [
+                    _truncate(row[col], max_col_width) for col in group
+                ]
+                table.add_row(*values)
+
+            subtitle = f"Bloque de columnas {i}/{len(col_groups)}"
+            console.rule(subtitle)
+            console.print(table)
+
+        if len(col_groups) > 1:
+            console.rule("Fin de resultados — columnas divididas para encajar en la consola")
