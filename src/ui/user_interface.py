@@ -8,7 +8,7 @@ from src.api.data_processing import (
     get_cultivos,
 )
 
-def get_user_input(df):
+def get_user_input():
     """
     Obtiene la entrada del usuario de forma interactiva desde la línea de comandos.
 
@@ -18,8 +18,7 @@ def get_user_input(df):
     Returns:
         tuple: Una tupla con departamento, municipio, cultivo y número de registros.
     """
-    # 1. Seleccionar departamento (delegando la consulta al módulo de datos)
-    departamentos = get_departamentos(df)
+    departamentos = get_departamentos()
     print("Seleccione un departamento:")
     for i, dept in enumerate(departamentos):
         print(f"{i + 1}. {dept}")
@@ -35,8 +34,7 @@ def get_user_input(df):
         except ValueError:
             print("Entrada inválida. Por favor, ingrese un número.")
 
-    # 2. Seleccionar municipio (delegando la consulta al módulo de datos)
-    municipios = get_municipios(df, departamento)
+    municipios = get_municipios(departamento)
     print("\nSeleccione un municipio:")
     for i, muni in enumerate(municipios):
         print(f"{i + 1}. {muni}")
@@ -52,8 +50,7 @@ def get_user_input(df):
         except ValueError:
             print("Entrada inválida. Por favor, ingrese un número.")
 
-    # 3. Seleccionar cultivo (delegando la consulta al módulo de datos)
-    cultivos = get_cultivos(df, departamento, municipio)
+    cultivos = get_cultivos(departamento, municipio)
     print("\nSeleccione un cultivo:")
     for i, crop in enumerate(cultivos):
         print(f"{i + 1}. {crop}")
@@ -69,7 +66,6 @@ def get_user_input(df):
         except ValueError:
             print("Entrada inválida. Por favor, ingrese un número.")
 
-    # 4. Obtener número de registros
     while True:
         try:
             num_registros = int(input("\nIngrese el número de registros a consultar: "))
@@ -84,7 +80,7 @@ def get_user_input(df):
 
 def display_results(df):
     """
-    Muestra los resultados en forma de tabla.
+    Muestra los resultados en forma de tabla con formato Rich.
 
     Args:
         df (pandas.DataFrame): El DataFrame con los resultados a mostrar.
@@ -94,18 +90,19 @@ def display_results(df):
     else:
         print("\nResultados de la consulta:")
 
-        # 1) Determinar el ancho disponible de la consola
+        # Determinar el ancho disponible de la consola
         term_width = shutil.get_terminal_size((120, 25)).columns
 
         # Configuración general de visualización
-        max_col_width = max(12, min(28, term_width // 6))  # limite superior por columna
-        padding_per_col = 3  # separadores, bordes, etc.
+        max_col_width = max(12, min(28, term_width // 6))
+        padding_per_col = 3
 
         def _chunk_columns(columns: List[str]) -> List[List[str]]:
             """Divide las columnas en grupos que entren en el ancho de la consola."""
             chunks: List[List[str]] = []
             current: List[str] = []
             current_width = 1  # borde izquierdo
+            
             for col in columns:
                 # ancho aproximado por columna (encabezado recortado + padding)
                 col_w = min(max_col_width, max(len(str(col)), 10)) + padding_per_col
@@ -150,4 +147,4 @@ def display_results(df):
             console.print(table)
 
         if len(col_groups) > 1:
-            console.rule("Fin de resultados — columnas divididas para encajar en la consola")
+            console.rule("Fin de resultados")
